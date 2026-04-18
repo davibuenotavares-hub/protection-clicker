@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Naoya Clicker: Projeção 24fps</title>
+    <style>
+        body {
+            background-color: #1a1a1a;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+            user-select: none;
+        }
+        #game-container { max-width: 500px; margin: auto; }
+        .stats { font-size: 1.2rem; margin-bottom: 10px; background: #333; padding: 10px; border-radius: 10px; }
+        
+        /* Estilo do Alvo de Clique */
+        #target {
+            width: 200px;
+            height: 200px;
+            margin: 20px auto;
+            background-color: #444;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.1s, background-color 0.3s;
+            border: 5px solid #00ffcc;
+            font-size: 1.1rem;
+            padding: 10px;
+        }
+        #target:active { transform: scale(0.95); }
+        .panel-mode { background-color: #ff0055 !important; border-color: #fff !important; color: white !important; }
+
+        /* Loja */
+        .shop { background: #222; padding: 15px; border-radius: 10px; margin-top: 20px; }
+        button {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0;
+            cursor: pointer;
+            background: #00ffcc;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        button:disabled { background: #555; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <h1>Naoya Clicker</h1>
+        
+        <div class="stats">
+            <div>Dinheiro: R$ <span id="money">0.00</span></div>
+            <div>Nível: <span id="lvl">1</span></div>
+            <div>Cliques para o Próximo Lvl: <span id="clicks-left">20</span></div>
+        </div>
+
+        <div id="target" onclick="handleClick()">Cookie</div>
+
+        <div class="shop">
+            <h3>Loja de Upgrades</h3>
+            <button id="up1" onclick="buyUpgrade(1)">24 Quadros (5x no Painel) - $13</button>
+            <button id="up2" onclick="buyUpgrade(2)">Energia Mestre (6x Cliques) - $45</button>
+            <button id="up3" onclick="buyUpgrade(3)">Maldição Total (20x Cliques) - $98</button>
+        </div>
+    </div>
+
+    <script>
+        // Variáveis de Estado
+        let money = 0;
+        let totalClicks = 0;
+        let lvl = 1;
+        let clicksForNextLvl = 20;
+        let comboCount = 0;
+        let isPanelMode = false;
+        
+        // Multiplicadores
+        let multiplier = 1;
+        let panelMultiplier = 2;
+
+        const target = document.getElementById('target');
+
+        function updateDisplay() {
+            document.getElementById('money').innerText = money.toFixed(2);
+            document.getElementById('lvl').innerText = lvl;
+            document.getElementById('clicks-left').innerText = clicksForNextLvl;
+            updateTargetItem();
+            checkUpgrades();
+        }
+
+        function updateTargetItem() {
+            if (lvl >= 50) target.innerText = "ENERGIA SUPREMA";
+            else if (lvl >= 10) target.innerText = "Maki";
+            else if (lvl >= 5) target.innerText = "Choso";
+            else target.innerText = "Cookie";
+        }
+
+        function handleClick() {
+            comboCount++;
+            
+            // Lógica de Ganho
+            let currentGain = 0.50 * multiplier;
+            if (isPanelMode) {
+                currentGain *= panelMultiplier;
+            }
+            
+            money += currentGain;
+            totalClicks++;
+            clicksForNextLvl--;
+
+            // Chance de 80% a cada 5 cliques de virar Painel
+            if (comboCount >= 5) {
+                comboCount = 0;
+                if (Math.random() < 0.8) {
+                    activatePanelMode();
+                } else {
+                    deactivatePanelMode();
+                }
+            }
+
+            // Lógica de Level Up
+            if (clicksForNextLvl <= 0) {
+                lvl++;
+                clicksForNextLvl = 20;
+            }
+
+            updateDisplay();
+        }
+
+        function activatePanelMode() {
+            isPanelMode = true;
+            target.classList.add('panel-mode');
+            target.innerText = "PAINEL! (2x)";
+        }
+
+        function deactivatePanelMode() {
+            isPanelMode = false;
+            target.classList.remove('panel-mode');
+        }
+
+        function buyUpgrade(id) {
+            if (id === 1 && money >= 13) {
+                money -= 13;
+                panelMultiplier = 5;
+                document.getElementById('up1').disabled = true;
+                document.getElementById('up1').innerText = "24 Quadros ATIVO";
+            } else if (id === 2 && money >= 45) {
+                money -= 45;
+                multiplier = 6;
+                document.getElementById('up2').disabled = true;
+                document.getElementById('up2').innerText = "Energia Mestre ATIVA";
+            } else if (id === 3 && money >= 98) {
+                money -= 98;
+                multiplier = 20;
+                document.getElementById('up3').disabled = true;
+                document.getElementById('up3').innerText = "Maldição Total ATIVA";
+            }
+            updateDisplay();
+        }
+
+        function checkUpgrades() {
+            document.getElementById('up1').disabled = (money < 13 || panelMultiplier === 5);
+            document.getElementById('up2').disabled = (money < 45 || multiplier >= 6);
+            document.getElementById('up3').disabled = (money < 98 || multiplier >= 20);
+        }
+
+        updateDisplay();
+    </script>
+</body>
+</html>
